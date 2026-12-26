@@ -51,6 +51,13 @@ The palette uses deep **Pine** and **Malachite** as its foundation, luminous **J
 
 The implemented interface uses a procedurally rendered Three.js sculpture inspired by the motion study; it is not the exact 3D object shown in that concept.
 
+## Product demo
+
+[![Watch the Mizān product demo](docs/media/mizan-demo-thumbnail.png)](docs/media/mizan-demo.mp4)
+
+A live application demonstration showcasing Mizān's interface,
+multilingual capabilities, 3D animation and traceable citations.
+
 ## Product experience
 
 - **Ask in three languages.** A multilingual interface supports French, English and Arabic, including right-to-left typography.
