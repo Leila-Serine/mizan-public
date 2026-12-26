@@ -216,6 +216,8 @@ export default function OrganicScene({ playing, variant = "hero", onSnapshot }: 
       <div className="sculpture-glow" />
       <SceneBoundary>
         <Canvas
+          // Ignore parent layout transforms when measuring the WebGL drawing area.
+          resize={{ offsetSize: true }}
           dpr={mini ? [1, 2] : [1, 1.6]}
           frameloop={playing ? "always" : "demand"}
           camera={{ position: [0, 0, 6], fov: mini ? 34 : 39 }}

@@ -1,0 +1,269 @@
+/* Mizān — immersive entry screen, sharing the original live Three.js scene. */
+.mizan::before{
+  content:"";
+  position:absolute;
+  inset:0;
+  z-index:-3;
+  pointer-events:none;
+  background:radial-gradient(ellipse at 75% 49%,#194b3b 0%,#10342d 28%,#092425 58%,#071f20 82%);
+  opacity:0;
+  transition:opacity .7s ease;
+}
+.mizan.is-landing::before{opacity:1}
+.mizan.is-landing[lang="ar"]::before{
+  background:radial-gradient(ellipse at 25% 49%,#194b3b 0%,#10342d 28%,#092425 58%,#071f20 82%);
+}
+.mizan .waves{
+  transition:opacity .6s ease,left .75s ease,width .75s ease,top .75s ease;
+}
+.mizan.is-landing .waves{
+  left:44%;
+  width:56%;
+  top:30%;
+  height:50%;
+  opacity:.48;
+  mask-image:linear-gradient(90deg,transparent,#000 25%,#000 100%);
+}
+.mizan.is-landing[lang="ar"] .waves{
+  left:0;
+  mask-image:linear-gradient(90deg,#000,#000 75%,transparent);
+}
+
+/* Top controls remain available even before a conversation begins. */
+.mizan .landing-header{justify-content:flex-end}
+.entry-shell{
+  flex:1;
+  position:relative;
+  width:100%;
+  min-width:0;
+  min-height:0;
+}
+.entry-landing{
+  display:grid;
+  grid-template-columns:minmax(0,1.04fr) minmax(0,1fr);
+  grid-template-areas:"copy sculpture";
+  align-items:center;
+  column-gap:clamp(8px,2.6vw,48px);
+  padding:0 clamp(28px,6vw,116px) 36px;
+}
+.entry-stage{
+  min-width:0;
+  position:relative;
+  pointer-events:none;
+}
+.entry-landing .entry-stage{
+  grid-area:sculpture;
+  width:100%;
+  height:clamp(320px,64svh,710px);
+  margin:0;
+}
+.entry-landing .entry-stage .sculpture{
+  height:100%;
+  width:100%;
+  margin:0;
+}
+.entry-landing .sculpture-glow{
+  inset:0 -5%;
+  background:radial-gradient(ellipse at 50% 48%,rgba(98,211,144,.16),rgba(51,143,99,.06) 41%,transparent 72%);
+}
+.entry-content{
+  position:relative;
+  min-width:0;
+  width:100%;
+}
+.entry-landing .entry-content{grid-area:copy;z-index:2}
+.landing-copy{
+  display:flex;
+  flex-direction:column;
+  align-items:flex-start;
+  text-align:start;
+  width:100%;
+}
+.landing-logo{
+  display:block;
+  width:clamp(220px,19vw,360px);
+  height:auto;
+  max-width:100%;
+}
+.landing-rule{
+  display:block;
+  height:3px;
+  width:clamp(50px,4.2vw,80px);
+  border-radius:1px;
+  background:var(--jade);
+  margin:clamp(20px,2.25vw,38px) 0 clamp(25px,2.6vw,44px);
+}
+.landing-copy h1{
+  font-family:var(--font-fraunces),Georgia,serif;
+  font-size:clamp(42px,4.15vw,82px);
+  line-height:1.13;
+  letter-spacing:-.037em;
+  font-weight:400;
+  color:var(--ivory);
+  margin:0;
+  max-width:100%;
+  text-wrap:balance;
+}
+.landing-copy h1 em{
+  display:block;
+  color:var(--citron);
+  font-weight:400;
+  font-style:italic;
+  margin-top:.08em;
+}
+.landing-copy h1:focus,.welcome-copy h1:focus{outline:none}
+.entry-landing[dir="rtl"] .landing-copy h1{
+  font-family:var(--font-arabic),sans-serif;
+  font-size:clamp(35px,3.55vw,70px);
+  letter-spacing:0;
+  font-weight:600;
+  line-height:1.55;
+}
+.entry-landing[dir="rtl"] .landing-copy h1 em{font-style:normal}
+.landing-description{
+  font-size:clamp(16px,1.48vw,28px);
+  color:#a9c2b9;
+  font-weight:400;
+  line-height:1.6;
+  margin:clamp(23px,3vw,53px) 0 0;
+  max-width:38em;
+}
+.landing-cta{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:20px;
+  min-height:54px;
+  padding:15px 24px;
+  margin-top:clamp(24px,2.6vw,43px);
+  background:var(--citron);
+  color:var(--pine);
+  border:1px solid var(--citron);
+  border-radius:14px;
+  font-size:clamp(15px,1.1vw,19px);
+  font-weight:600;
+  line-height:1.35;
+  box-shadow:0 4px 20px rgba(220,246,156,.08);
+  text-align:start;
+  transition:background .2s,box-shadow .2s,transform .2s;
+}
+.landing-cta:hover{
+  background:#e9f9c5;
+  transform:translateY(-2px);
+  box-shadow:0 6px 25px rgba(220,246,156,.17);
+}
+.landing-cta svg{flex-shrink:0;transition:transform .2s}
+.landing-cta:hover svg{transform:translateX(3px)}
+[dir="rtl"] .landing-cta:hover svg{transform:translateX(-3px)}
+.mizan .landing-footer{
+  padding:20px clamp(28px,6vw,116px) 34px;
+  justify-content:flex-start;
+}
+.mizan[lang="ar"] .landing-footer{justify-content:flex-end}
+.landing-languages,.landing-language-item{
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:11px;
+}
+.landing-language-item{flex-wrap:nowrap}
+.landing-language-item button{
+  padding:6px 0;
+  font-size:clamp(12px,1vw,17px);
+  font-weight:600;
+  letter-spacing:.035em;
+  color:#92c9b5;
+  text-transform:uppercase;
+  border:0;
+  background:none;
+  transition:color .18s;
+}
+.landing-language-item button[aria-pressed="true"],
+.landing-language-item button:hover{color:var(--citron)}
+.landing-language-item button[lang="ar"]{letter-spacing:0;text-transform:none}
+.language-slash{font-size:15px;color:#62897d;user-select:none}
+
+/* Restore the original centered assistant after the layout animation. */
+.entry-assistant{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  padding:0 24px 32px;
+}
+.entry-assistant .entry-stage{
+  flex-shrink:0;
+  width:clamp(290px,35vw,460px);
+  height:clamp(245px,36vh,323px);
+  margin:-4px auto 0;
+}
+.entry-assistant .entry-stage .sculpture{width:100%;height:100%;margin:0}
+.entry-assistant .entry-content{display:flex;justify-content:center}
+@media(max-height:760px) and (min-width:701px){
+  .entry-landing{padding-bottom:12px}
+  .entry-landing .entry-stage{height:clamp(310px,64svh,560px)}
+  .landing-logo{width:clamp(205px,18vw,305px)}
+  .landing-rule{margin:20px 0 25px}
+  .landing-description{margin-top:24px}
+  .landing-cta{min-height:49px;margin-top:23px}
+  .entry-assistant{padding-bottom:15px}
+  .entry-assistant .entry-stage{height:clamp(200px,34vh,262px)}
+  .mizan .landing-footer{padding-bottom:20px}
+}
+@media(max-width:700px){
+  .mizan.is-landing .waves{
+    left:0;
+    width:100%;
+    top:48%;
+    height:44%;
+    opacity:.45;
+    mask-image:linear-gradient(90deg,transparent,#000 22%,#000 78%,transparent);
+  }
+  .mizan.is-landing::before{
+    background:radial-gradient(ellipse at 50% 70%,#194b3b 0%,#10342d 24%,#092425 54%,#071f20 86%);
+  }
+  .mizan.is-landing[lang="ar"]::before{
+    background:radial-gradient(ellipse at 50% 70%,#194b3b 0%,#10342d 24%,#092425 54%,#071f20 86%);
+  }
+  .entry-landing{
+    grid-template-columns:minmax(0,1fr);
+    grid-template-areas:"copy" "sculpture";
+    grid-template-rows:auto auto;
+    justify-content:center;
+    align-content:center;
+    row-gap:1px;
+    padding:12px 24px 0;
+  }
+  .landing-copy{align-items:center;text-align:center}
+  .landing-logo{width:clamp(180px,48vw,235px)}
+  .landing-rule{width:45px;margin:19px 0 22px}
+  .landing-copy h1{
+    font-size:clamp(35px,9vw,54px);
+    letter-spacing:-.035em;
+    max-width:100%;
+  }
+  .entry-landing[dir="rtl"] .landing-copy h1{font-size:clamp(31px,7.9vw,47px)}
+  .landing-description{margin-top:17px;max-width:320px;font-size:16px}
+  .landing-cta{margin-top:22px;min-height:48px;padding:12px 18px;gap:14px}
+  .entry-landing .entry-stage{height:clamp(245px,37svh,340px);width:min(100%,470px);justify-self:center}
+  .mizan .landing-footer,.mizan[lang="ar"] .landing-footer{justify-content:center;padding:12px 18px 23px}
+  .landing-languages,.landing-language-item{gap:8px}
+  .entry-assistant{padding:0 18px 25px}
+  .entry-assistant .entry-stage{width:min(95vw,350px);height:260px}
+}
+@media(max-width:360px){
+  .entry-landing{padding-inline:15px}
+  .landing-copy h1{font-size:34px}
+  .landing-description{font-size:15px}
+  .landing-cta{font-size:14px;gap:10px}
+  .entry-landing .entry-stage{height:245px}
+}
+@media(prefers-reduced-motion:reduce){
+  .mizan::before,.mizan .waves,.landing-cta,.landing-cta svg{transition:none!important}
+  .landing-cta:hover,.landing-cta:hover svg{transform:none!important}
+}
+
+/* Keep the new-conversation control usable on narrow screens. */
+@media(max-width:700px){
+  .mizan.has-chat .navigation .new-chat{display:flex;flex-shrink:0}
+}

@@ -2,15 +2,16 @@
 
 import dynamic from "next/dynamic";
 import Image from "next/image";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { ArrowUp, ArrowUpRight, BookOpen, Building2, Check, Copy, Diamond, Layers3, Plus, RotateCcw, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, ArrowUp, ArrowUpRight, BookOpen, Building2, Check, Copy, Diamond, Layers3, Plus, RotateCcw, X } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
 import rehypeKatex from "rehype-katex";
 import { formatAnswer } from "@/lib/format-answer";
 import Waves from "@/components/Waves";
+import "./landing.css";
 import HeaderControls, { type Language } from "@/components/HeaderControls";
 import { askMizan, documentTitle, documentUrl, documents, isArabic, type ChatResponse, type Source } from "@/lib/api";
 
@@ -27,17 +28,54 @@ const copy = {
     library:"المكتبة", title:"هل لديك سؤال عن", accent:"الزكاة؟", desc:"استكشف المراجع واعثر على كل مقطع مستشهد به.", placeholder:"اطرح سؤالك...", available:"٧ مراجع متاحة", animation:"الحركة", searching:"جارٍ البحث في المراجع…", newChat:"محادثة جديدة", error:"تعذر إنشاء الإجابة. تحقق من تشغيل FastAPI ثم أعد المحاولة.", retry:"إعادة المحاولة", sources:"المصادر المستشهد بها", excerpt:"مقتطف من المرجع", pdfPage:"صفحة PDF", close:"إغلاق", send:"إرسال", suggestions:"أسئلة مقترحة", copy:"نسخ", copied:"تم النسخ", note:"مساعد وثائقي، وليس فتوى.", libraryDesc:"المراجع السبعة المفهرسة في ميزان. افتح ملف PDF للاطلاع على المرجع الأصلي.", openPdf:"فتح ملف PDF", openPage:"فتح الصفحة المستشهد بها", labels:["النصاب","زكاة الشركات","معايير أيوفي"], questions:["ما نصاب الذهب والفضة؟","كيف تحسب زكاة الشركات؟","ما حكم السنة الشمسية والسنة القمرية وفق معيار أيوفي؟"]
   },
 } as const;
+const landingCopy = {
+  FR: {
+    title: "La Zakat, ancrée",
+    accent: "dans ses sources.",
+    description: "Un assistant IA documentaire et multilingue.",
+    explore: "Explorer Mizān",
+    resume: "Reprendre la conversation",
+    home: "Accueil",
+    languages: "Langues disponibles",
+  },
+  EN: {
+    title: "Zakat, grounded",
+    accent: "in sources.",
+    description: "A multilingual documentary AI assistant",
+    explore: "Explore Mizān",
+    resume: "Continue conversation",
+    home: "Home",
+    languages: "Available languages",
+  },
+  AR: {
+    title: "الزكاة، معرفة",
+    accent: "تستند إلى مصادرها.",
+    description: "مساعد ذكي وثائقي متعدد اللغات.",
+    explore: "استكشف ميزان",
+    resume: "متابعة المحادثة",
+    home: "الصفحة الرئيسية",
+    languages: "اللغات المتاحة",
+  },
+} as const;
+
+const landingLanguages = [
+  { code: "FR", label: "Français", locale: "fr" },
+  { code: "EN", label: "English", locale: "en" },
+  { code: "AR", label: "العربية", locale: "ar" },
+] as const;
+
 type Turn = { id: number; question: string; response?: ChatResponse; error?: boolean };
 type Drawer = { kind: "library" } | { kind: "source"; source: Source };
 
-function Brand({ onClick }: { onClick?: () => void }) {
-  return <button type="button" className="brand" onClick={onClick} aria-label="Mizān">
+function Brand({ onClick, label = "Mizān" }: { onClick?: () => void; label?: string }) {
+  return <button type="button" className="brand" onClick={onClick} aria-label={label} title={label}>
     <Image className="brand-logo" src="/brand/mizan-entete.svg" alt="" width={804} height={208} priority unoptimized/>
   </button>;
 }
 
 export default function Home() {
   const [lang, setLang] = useState<Language>("FR");
+  const [view, setView] = useState<"landing" | "assistant">("landing");
   const [question, setQuestion] = useState("");
   const [turns, setTurns] = useState<Turn[]>([]);
   const [busy, setBusy] = useState(false);
@@ -47,20 +85,34 @@ export default function Home() {
   const [orbSnapshot, setOrbSnapshot] = useState<string | null>(null);
   const reduced = useReducedMotion();
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  const welcomeHeadingRef = useRef<HTMLHeadingElement>(null);
+  const landingHeadingRef = useRef<HTMLHeadingElement>(null);
+  const focusTarget = useRef<"landing" | "welcome" | "chat" | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
+  const threadRef = useRef<HTMLDivElement>(null);
   const abortRef = useRef<AbortController | null>(null);
   const nextId = useRef(0);
   // Animation plays automatically, except when the system requests reduced motion.
   const active = !reduced;
   const t = copy[lang];
   const hasChat = turns.length > 0;
+  const isLanding = view === "landing";
+  const showConversation = !isLanding && hasChat;
+  const l = landingCopy[lang];
+  const direction = lang === "AR" ? "rtl" : "ltr";
+  const transitionEase = [0.22, 1, 0.36, 1] as const;
+  const layoutTransition = { duration: reduced ? 0 : 0.78, ease: transitionEase };
+  const changeLanguage = useCallback((language: Language) => {
+    setLang(language);
+    try { localStorage.setItem("mizan.language.v1", language); } catch {}
+  }, []);
   const liveOrbId = turns.find(turn => !turn.response && !turn.error)?.id ?? turns.at(-1)?.id;
   const dur = reduced ? 0 : 0.48;
 
   useEffect(() => () => abortRef.current?.abort(), []);
   useEffect(() => {
-    if (hasChat) endRef.current?.scrollIntoView({ behavior: reduced ? "instant" : "smooth", block: "end" });
-  }, [turns, busy, hasChat, reduced]);
+    if (showConversation) endRef.current?.scrollIntoView({ behavior: reduced ? "instant" : "smooth", block: "end" });
+  }, [turns, busy, showConversation, reduced]);
   useEffect(() => {
     const key = (event: KeyboardEvent) => { if (event.key === "Escape") { setDrawer(null); setSuggestions(false); } };
     window.addEventListener("keydown", key);
@@ -90,10 +142,34 @@ export default function Home() {
     }
   }
 
+  function goHome() {
+    setDrawer(null);
+    setSuggestions(false);
+    focusTarget.current = "landing";
+    setView("landing");
+  }
+
+  function enterAssistant() {
+    focusTarget.current = hasChat ? "chat" : "welcome";
+    setView("assistant");
+  }
+
+  function finishFocus(target: "landing" | "welcome" | "chat") {
+    if (focusTarget.current !== target) return;
+    const el = target === "landing" ? landingHeadingRef.current
+      : target === "welcome" ? welcomeHeadingRef.current : threadRef.current;
+    if (el) {
+      el.focus({ preventScroll: true });
+      focusTarget.current = null;
+    }
+  }
+
   function reset() {
     abortRef.current?.abort();
     abortRef.current = null;
     setBusy(false);
+    setView("assistant");
+    focusTarget.current = "welcome";
     setTurns([]);
     setQuestion("");
     setDrawer(null);
@@ -124,31 +200,73 @@ export default function Home() {
     </div>;
   }
 
-  return <main className={`mizan ${hasChat ? "has-chat" : ""}`} lang={lang.toLowerCase()}>
+  return <main className={`mizan ${isLanding ? "is-landing" : showConversation ? "has-chat" : "is-assistant"}`} lang={lang.toLowerCase()}>
     <div className="ambient" aria-hidden="true" />
     <Waves playing={active} />
-    <header className="header">
-      <Brand onClick={reset}/>
+    <header className={`header ${isLanding ? "landing-header" : ""}`}>
+      {!isLanding && <Brand onClick={goHome} label={`Mizān — ${l.home}`}/>}
       <nav className="navigation" aria-label={t.library}>
-        {hasChat && <button className="nav-button new-chat" onClick={reset} title={t.newChat} aria-label={t.newChat}><Plus size={18}/><span>{t.newChat}</span></button>}
-        <button className="nav-button library-button" onClick={() => setDrawer({ kind:"library" })}><BookOpen size={19} strokeWidth={1.7}/><span>{t.library}</span></button>
+        {showConversation && <button className="nav-button new-chat" onClick={reset} title={t.newChat} aria-label={t.newChat}><Plus size={18}/><span>{t.newChat}</span></button>}
+        <button className="nav-button library-button" aria-label={t.library} onClick={() => setDrawer({ kind:"library" })}><BookOpen size={19} strokeWidth={1.7}/><span>{t.library}</span></button>
         <span className="nav-divider" />
-        <HeaderControls lang={lang} onLanguageChange={setLang} />
+        <HeaderControls lang={lang} onLanguageChange={changeLanguage} />
       </nav>
     </header>
 
     <AnimatePresence mode="wait" initial={false}>
-      {!hasChat ? <motion.section key="welcome" className="welcome" initial={{ opacity:0, y:12 }} animate={{ opacity:1, y:0 }} exit={{ opacity:0, y:-12 }} transition={{ duration: dur }}>
-        <OrganicScene playing={active}/>
-        <motion.div className="welcome-copy" initial={{ opacity:0 }} animate={{ opacity:1 }} transition={{ duration: dur }} dir={lang === "AR" ? "rtl" : "ltr"}>
-          <h1>{t.title} <em>{t.accent}</em></h1>
-          <p>{t.desc}</p>
-          {renderComposer()}
-          <div className="suggestions">{t.labels.map((label, i) => { const Icon = iconList[i]; return <button key={label} onClick={() => prefill(t.questions[i])}><Icon size={17} strokeWidth={1.65}/>{label}</button>})}</div>
+      {!showConversation ? <motion.section
+        key="entry"
+        className={`entry-shell ${isLanding ? "entry-landing" : "entry-assistant"}`}
+        dir={direction}
+        initial={{ opacity:0 }}
+        animate={{ opacity:1 }}
+        exit={{ opacity:0 }}
+        transition={{ duration: dur }}
+      >
+        {/* One persistent WebGL scene: a layout animation moves it into the assistant. */}
+        <motion.div
+          className="entry-stage"
+          layout={!reduced}
+          transition={{ layout: layoutTransition }}
+          onLayoutAnimationComplete={() => {
+            // Refresh the real canvas size once Motion's transforms have settled.
+            requestAnimationFrame(() => window.dispatchEvent(new Event("resize")));
+          }}
+          aria-hidden="true"
+        >
+          <OrganicScene playing={active}/>
+        </motion.div>
+        <motion.div className="entry-content" layout={reduced ? false : "position"} transition={{ layout: layoutTransition }}>
+          <AnimatePresence mode="wait" initial={false}>
+            {isLanding ? <motion.div key="landing-copy" className="landing-copy"
+              initial={{ opacity:0, y:10 }} animate={{ opacity:1, y:0 }} exit={{ opacity:0, y:-8 }}
+              transition={{ duration: reduced ? 0 : 0.26, ease: transitionEase }}
+              onAnimationComplete={() => finishFocus("landing")}
+            >
+              <Image className="landing-logo" src="/brand/mizan-entete.svg" alt="Mizān" width={804} height={208} priority unoptimized/>
+              <span className="landing-rule" aria-hidden="true"/>
+              <h1 ref={landingHeadingRef} tabIndex={-1}>{l.title}<em>{l.accent}</em></h1>
+              <p className="landing-description">{l.description}</p>
+              <button className="landing-cta" onClick={enterAssistant}>
+                <span>{hasChat ? l.resume : l.explore}</span>
+                {lang === "AR" ? <ArrowLeft size={19} strokeWidth={1.8}/> : <ArrowRight size={19} strokeWidth={1.8}/>}
+              </button>
+            </motion.div> :
+            <motion.div key="welcome-copy" className="welcome-copy"
+              initial={{ opacity:0, y:9 }} animate={{ opacity:1, y:0 }} exit={{ opacity:0, y:-8 }}
+              transition={{ duration: reduced ? 0 : 0.31, ease: transitionEase }}
+              onAnimationComplete={() => finishFocus("welcome")}
+            >
+              <h1 ref={welcomeHeadingRef} tabIndex={-1}>{t.title} <em>{t.accent}</em></h1>
+              <p>{t.desc}</p>
+              {renderComposer()}
+              <div className="suggestions">{t.labels.map((label, i) => { const Icon = iconList[i]; return <button key={label} onClick={() => prefill(t.questions[i])}><Icon size={17} strokeWidth={1.65}/>{label}</button>})}</div>
+            </motion.div>}
+          </AnimatePresence>
         </motion.div>
       </motion.section> :
-      <motion.section key="conversation" className="chat" initial={{ opacity:0, y:12 }} animate={{ opacity:1, y:0 }} exit={{ opacity:0 }} transition={{ duration:dur }}>
-        <div className="thread" aria-live="polite">
+      <motion.section key="conversation" className="chat" initial={{ opacity:0, y:12 }} animate={{ opacity:1, y:0 }} exit={{ opacity:0 }} transition={{ duration:dur }} onAnimationComplete={() => finishFocus("chat")}>
+        <div className="thread" ref={threadRef} tabIndex={-1} aria-live="polite">
           {turns.map(turn => <article key={turn.id} className="turn">
             <motion.div className="user-message" initial={{ opacity:0, y:8 }} animate={{ opacity:1, y:0 }} transition={{ duration:dur }} dir="auto" lang={isArabic(turn.question) ? "ar" : undefined}>{turn.question}</motion.div>
             <div className="assistant-message">
@@ -182,8 +300,13 @@ export default function Home() {
       </motion.section>}
     </AnimatePresence>
 
-    <footer className="footer">
-      <button className="availability" onClick={() => setDrawer({kind:"library"})}><span/>{t.available}</button>
+    <footer className={`footer ${isLanding ? "landing-footer" : ""}`}>
+      {isLanding ? <div className="landing-languages" role="group" aria-label={l.languages}>
+        {landingLanguages.map((language, index) => <span key={language.code} className="landing-language-item">
+          {index > 0 && <span className="language-slash" aria-hidden="true">/</span>}
+          <button type="button" lang={language.locale} onClick={() => changeLanguage(language.code)} aria-pressed={lang === language.code}>{language.label}</button>
+        </span>)}
+      </div> : <button className="availability" onClick={() => setDrawer({kind:"library"})}><span/>{t.available}</button>}
     </footer>
 
     <AnimatePresence>
